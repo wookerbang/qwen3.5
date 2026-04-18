@@ -1,0 +1,35 @@
+name: qwen35-9b
+
+services:
+  qwen35:
+    container_name: qwen35-9b
+    image: ${VLLM_IMAGE:-vllm/vllm-openai:nightly}
+    restart: unless-stopped
+    ipc: host
+    init: true
+    env_file:
+      - .env
+    ports:
+      - "${HOST_PORT:-8000}:${VLLM_PORT:-8000}"
+    environment:
+      HF_TOKEN: ${HF_TOKEN:-}
+      HUGGING_FACE_HUB_TOKEN: ${HF_TOKEN:-}
+      HF_HOME: ${HF_HOME:-/root/.cache/huggingface}
+      CUDA_VISIBLE_DEVICES: ${CUDA_VISIBLE_DEVICES:-0,1,2,3}
+      NVIDIA_VISIBLE_DEVICES: ${CUDA_VISIBLE_DEVICES:-0,1,2,3}
+      VLLM_LOGGING_LEVEL: INFO
+    volumes:
+      - ${HF_CACHE_DIR:-./.cache/huggingface}:${HF_HOME:-/root/.cache/huggingface}
+      - ./scripts:/workspace/scripts:ro
+    working_dir: /workspace
+    entrypoint:
+      - /bin/bash
+      - /workspace/scripts/run-vllm.sh
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities:
+                - gpu
